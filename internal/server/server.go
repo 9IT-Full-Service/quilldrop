@@ -72,7 +72,7 @@ func Start(cfg *config.Config, posts []*content.Post, pages []*content.Page) {
 	if cfg.Sitemap.EnabledOrDefault() {
 		mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/xml; charset=utf-8")
-			if err := templates.RenderSitemap(w, site, posts, pages, cfg.PostsPerPage); err != nil {
+			if err := templates.RenderSitemap(w, site, posts, pages); err != nil {
 				log.Printf("Error rendering sitemap: %v", err)
 				http.Error(w, "Internal Server Error", 500)
 			}

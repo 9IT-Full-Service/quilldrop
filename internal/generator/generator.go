@@ -145,7 +145,7 @@ func Generate(cfg *config.Config, posts []*content.Post, pages []*content.Page) 
 	// 8b. sitemap.xml for search engines
 	if cfg.Sitemap.EnabledOrDefault() {
 		writeTemplate(filepath.Join(out, "sitemap.xml"), func(f *os.File) error {
-			return templates.RenderSitemap(f, site, posts, pages, cfg.PostsPerPage)
+			return templates.RenderSitemap(f, site, posts, pages)
 		})
 	}
 

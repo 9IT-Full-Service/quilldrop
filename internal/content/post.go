@@ -84,10 +84,9 @@ func (p *Post) GetPreview() string {
 // CollectTags builds a map of tag name -> posts for that tag.
 func CollectTags(posts []*Post) map[string][]*Post {
 	tags := make(map[string][]*Post)
+	names := make(map[string]string)
 	for _, p := range posts {
-		for _, tag := range p.Tags {
-			tags[tag] = append(tags[tag], p)
-		}
+		addToTaxonomy(tags, names, p.Tags, p)
 	}
 	return tags
 }
@@ -95,10 +94,27 @@ func CollectTags(posts []*Post) map[string][]*Post {
 // CollectCategories builds a map of category name -> posts for that category.
 func CollectCategories(posts []*Post) map[string][]*Post {
 	cats := make(map[string][]*Post)
+	names := make(map[string]string)
 	for _, p := range posts {
-		for _, cat := range p.Categories {
-			cats[cat] = append(cats[cat], p)
-		}
+		addToTaxonomy(cats, names, p.Categories, p)
 	}
 	return cats
+}
+
+// addToTaxonomy groups terms case-insensitively, because their URLs are
+// lowercased: "MacOS" and "macOS" share /tags/macos/. The first spelling seen
+// is used for display; a post is listed only once per term.
+func addToTaxonomy(m map[string][]*Post, names map[string]string, terms []string, p *Post) {
+	seen := make(map[string]bool)
+	for _, term := range terms {
+		key := strings.ToLower(term)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if _, ok := names[key]; !ok {
+			names[key] = term
+		}
+		m[names[key]] = append(m[names[key]], p)
+	}
 }

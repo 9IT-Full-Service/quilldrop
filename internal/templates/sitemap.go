@@ -5,12 +5,15 @@ import (
 	"io"
 	"net/url"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ruedigerp/newblog/internal/content"
 )
+
+// minTaxonomyPosts is the number of posts a tag/category listing needs to be
+// part of the sitemap; themes mark smaller listings as noindex.
+const minTaxonomyPosts = 3
 
 const sitemapNS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
@@ -29,9 +32,9 @@ type sitemapURLSet struct {
 }
 
 // RenderSitemap writes a sitemaps.org 0.9 XML sitemap covering the homepage,
-// its pagination pages, all posts, all static pages and the tag/category
-// listings — i.e. every URL the generator produces as HTML.
-func RenderSitemap(w io.Writer, site SiteData, posts []*content.Post, pages []*content.Page, postsPerPage int) error {
+// all posts, all static pages and the tag/category listings. Pagination and
+// listings with fewer than minTaxonomyPosts posts are left out.
+func RenderSitemap(w io.Writer, site SiteData, posts []*content.Post, pages []*content.Page) error {
 	base := strings.TrimRight(site.BaseURL, "/")
 
 	// Newest post date doubles as lastmod for the index pages.
@@ -46,19 +49,6 @@ func RenderSitemap(w io.Writer, site SiteData, posts []*content.Post, pages []*c
 		ChangeFreq: "daily",
 		Priority:   "1.0",
 	}}
-
-	// Pagination: /page/2/, /page/3/, ... (page 1 is the homepage)
-	if postsPerPage > 0 {
-		totalPages := (len(posts) + postsPerPage - 1) / postsPerPage
-		for page := 2; page <= totalPages; page++ {
-			urls = append(urls, sitemapURL{
-				Loc:        base + "/page/" + strconv.Itoa(page) + "/",
-				LastMod:    siteMod,
-				ChangeFreq: "weekly",
-				Priority:   "0.4",
-			})
-		}
-	}
 
 	// Posts
 	for _, p := range posts {
@@ -118,8 +108,10 @@ func RenderSitemap(w io.Writer, site SiteData, posts []*content.Post, pages []*c
 // taxonomyURLs builds the per-tag / per-category URLs, sorted for stable output.
 func taxonomyURLs(base, prefix string, m map[string][]*content.Post) []sitemapURL {
 	names := make([]string, 0, len(m))
-	for name := range m {
-		names = append(names, name)
+	for name, posts := range m {
+		if len(posts) >= minTaxonomyPosts {
+			names = append(names, name)
+		}
 	}
 	sort.Strings(names)
 
